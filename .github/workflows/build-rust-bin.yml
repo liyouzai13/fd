@@ -1,0 +1,27 @@
+
+name: Build Rust Binary
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked || cargo build --release
+      - name: Pick exe
+        shell: bash
+        run: |
+          set -e
+          EXE=$(ls -S target/release/*.exe 2>/dev/null | head -1)
+          if [ -z "$EXE" ]; then echo 'no exe produced'; exit 1; fi
+          cp "$EXE" app.exe
+          ls -lh app.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-bin
+          path: app.exe
+          retention-days: 7
